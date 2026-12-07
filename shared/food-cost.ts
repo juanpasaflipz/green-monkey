@@ -60,7 +60,10 @@ export const externalSalesInput = z
     lines: z
       .array(
         z
-          .object({ productId: id, quantity: z.number().int().min(1).max(100_000) })
+          .object({
+            productId: id,
+            quantity: z.number().int().min(1).max(100_000),
+          })
           .strict(),
       )
       .min(1)
@@ -121,7 +124,13 @@ export type FoodCostPurchase = {
   supplier: string | null;
   note: string | null;
   total: number;
-  lines: { stockId: string; name: string; unit: string; quantity: string; subtotal: number }[];
+  lines: {
+    stockId: string;
+    name: string;
+    unit: string;
+    quantity: string;
+    subtotal: number;
+  }[];
   voided: boolean;
   voidReason: string | null;
   createdBy: string;

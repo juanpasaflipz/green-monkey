@@ -38,6 +38,11 @@ const operations: Record<string, Key> = {
   "stock.waste": "serviceOpStockWaste",
   "stock.count_adjust": "serviceOpStockCount",
   "stock.received": "serviceOpStockReceived",
+  // Costo por platillo (047)
+  "food_cost.purchase": "foodCostOpPurchase",
+  "food_cost.purchase_void": "foodCostOpPurchaseVoid",
+  "food_cost.external_sales": "foodCostOpExternal",
+  "food_cost.external_void": "foodCostOpExternalVoid",
   prep: "serviceOpPrep",
   expense: "serviceOpExpense",
   "shift.start": "serviceOpShiftStart",

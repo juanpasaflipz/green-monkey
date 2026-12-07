@@ -61,15 +61,31 @@ const asAdmin = <T>(tenantId: string, fn: (tx: any) => Promise<T>) =>
     await tx`select set_config('app.tenant_id',${tenantId},true)`;
     return fn(tx);
   }) as Promise<T>;
-const run = <T>(s: Session, fn: (tx: Tx) => Promise<T>) => tenant(sql, s.tenantId, fn);
+const run = <T>(s: Session, fn: (tx: Tx) => Promise<T>) =>
+  tenant(sql, s.tenantId, fn);
 
-async function makeTenant(label: string, plan: "pro" | "free" = "pro"): Promise<Fixture> {
+async function makeTenant(
+  label: string,
+  plan: "pro" | "free" = "pro",
+): Promise<Fixture> {
   const organizationId = randomUUID(),
     tenantId = randomUUID(),
     terminal = randomUUID();
-  const ids = Object.fromEntries(roles.map((r) => [r, randomUUID()])) as Record<Role, string>;
-  const stock = { carne: randomUUID(), queso: randomUUID(), tortilla: randomUUID(), aceite: randomUUID() };
-  const products = { california: randomUUID(), bean: randomUUID(), plain: randomUUID() };
+  const ids = Object.fromEntries(roles.map((r) => [r, randomUUID()])) as Record<
+    Role,
+    string
+  >;
+  const stock = {
+    carne: randomUUID(),
+    queso: randomUUID(),
+    tortilla: randomUUID(),
+    aceite: randomUUID(),
+  };
+  const products = {
+    california: randomUUID(),
+    bean: randomUUID(),
+    plain: randomUUID(),
+  };
   await admin`insert into organizations(id,name) values(${organizationId},${"Costos " + label})`;
   await admin`insert into restaurants(id,organization_id,name,currency,timezone,cutoff,free_location)
     values(${tenantId},${organizationId},${restaurant.name},'MXN','America/Mexico_City',240,true)`;
@@ -88,19 +104,27 @@ async function makeTenant(label: string, plan: "pro" | "free" = "pro"): Promise<
       ["aceite", "l"],
     ] as const)
       await tx`insert into stock_items(tenant_id,id,name,unit,kind) values(${tenantId},${stock[name]},${"Prueba " + name},${unit},'raw')`;
-    const product = (id: string, es: string, price: number, cost: number | null, recipe: unknown[]) =>
-      tx`insert into catalog(tenant_id,id,data) values(${tenantId},${id},${tx.json({
-        id,
-        name: { es, en: es + " (en)" },
-        category: { es: "Pruebas", en: "Tests" },
-        price,
-        available: true,
-        station: "kitchen",
-        groups: [],
-        cost,
-        version: 1,
-        recipe,
-      })})`;
+    const product = (
+      id: string,
+      es: string,
+      price: number,
+      cost: number | null,
+      recipe: unknown[],
+    ) =>
+      tx`insert into catalog(tenant_id,id,data) values(${tenantId},${id},${tx.json(
+        {
+          id,
+          name: { es, en: es + " (en)" },
+          category: { es: "Pruebas", en: "Tests" },
+          price,
+          available: true,
+          station: "kitchen",
+          groups: [],
+          cost,
+          version: 1,
+          recipe,
+        },
+      )})`;
     await product(products.california, "Burrito Prueba", 15000, 6000, [
       { stockId: stock.carne, quantity: "0.2" },
       { stockId: stock.queso, quantity: "0.12" },
@@ -133,11 +157,19 @@ async function makeTenant(label: string, plan: "pro" | "free" = "pro"): Promise<
   return { tenantId, s, stock, products };
 }
 
-async function sell(h: Fixture, lines: { productId: string; quantity: number }[]) {
+async function sell(
+  h: Fixture,
+  lines: { productId: string; quantity: number }[],
+) {
   const order = await run(h.s.cashier, (tx) =>
     createOrder(tx, h.s.cashier, {
       operationId: randomUUID(),
-      lines: lines.map((l) => ({ id: randomUUID(), ...l, options: [], note: "" })),
+      lines: lines.map((l) => ({
+        id: randomUUID(),
+        ...l,
+        options: [],
+        note: "",
+      })),
       mode: "takeaway",
       tableId: null,
       name: "Mostrador",
@@ -189,7 +221,12 @@ try {
     { productId: a.products.bean, quantity: 3 },
     { productId: a.products.plain, quantity: 1 },
   ]);
-  const purchase = (h: Fixture, lines: { stockId: string; quantity: string; subtotal: number }[], s = h.s.manager, operationId = randomUUID()) =>
+  const purchase = (
+    h: Fixture,
+    lines: { stockId: string; quantity: string; subtotal: number }[],
+    s = h.s.manager,
+    operationId = randomUUID(),
+  ) =>
     run(s, (tx) =>
       recordPurchase(tx, s, {
         operationId,
@@ -211,9 +248,18 @@ try {
     const first = await purchase(a, lines, a.s.manager, op);
     const again = await purchase(a, lines, a.s.manager, op);
     assert.deepEqual(first, again);
-    await rejects(purchase(a, lines.slice(0, 1), a.s.manager, op), "operation_conflict");
-    await purchase(a, [{ stockId: a.stock.aceite, quantity: "1", subtotal: 5000 }]);
-    wrongPurchase = (await purchase(a, [{ stockId: a.stock.carne, quantity: "9", subtotal: 99900 }])).id;
+    await rejects(
+      purchase(a, lines.slice(0, 1), a.s.manager, op),
+      "operation_conflict",
+    );
+    await purchase(a, [
+      { stockId: a.stock.aceite, quantity: "1", subtotal: 5000 },
+    ]);
+    wrongPurchase = (
+      await purchase(a, [
+        { stockId: a.stock.carne, quantity: "9", subtotal: 99900 },
+      ])
+    ).id;
     await run(a.s.owner, (tx) =>
       recordExternalSales(tx, a.s.owner, {
         operationId: randomUUID(),
@@ -227,11 +273,19 @@ try {
 
   await test("void a purchase and a delivery count; a second void is refused", async () => {
     await run(a.s.manager, (tx) =>
-      voidPurchase(tx, a.s.manager, { operationId: randomUUID(), id: wrongPurchase, reason: "Capturado dos veces" }),
+      voidPurchase(tx, a.s.manager, {
+        operationId: randomUUID(),
+        id: wrongPurchase,
+        reason: "Capturado dos veces",
+      }),
     );
     await rejects(
       run(a.s.manager, (tx) =>
-        voidPurchase(tx, a.s.manager, { operationId: randomUUID(), id: wrongPurchase, reason: "Otra vez" }),
+        voidPurchase(tx, a.s.manager, {
+          operationId: randomUUID(),
+          id: wrongPurchase,
+          reason: "Otra vez",
+        }),
       ),
       "food_cost_already_voided",
     );
@@ -245,7 +299,11 @@ try {
       }),
     );
     await run(a.s.manager, (tx) =>
-      voidExternalSale(tx, a.s.manager, { operationId: randomUUID(), id: wrong.ids[0], reason: "Error de captura" }),
+      voidExternalSale(tx, a.s.manager, {
+        operationId: randomUUID(),
+        id: wrong.ids[0],
+        reason: "Error de captura",
+      }),
     );
   });
 
@@ -274,12 +332,22 @@ try {
     assert.equal(burrito.price, 15000);
     assert.equal(burrito.marginBps, 4859);
     assert.equal(item["Frijol Prueba"].realCost, 2711);
-    assert.equal(item["Frijol Prueba"].externalUnits, 0, "voided delivery row left out");
+    assert.equal(
+      item["Frijol Prueba"].externalUnits,
+      0,
+      "voided delivery row left out",
+    );
     assert.equal(item["Agua Prueba"].noRecipe, true);
     assert.equal(item["Agua Prueba"].realCost, null);
     // Everything assigned is recovered (to rounding).
-    const recovered = r.items.reduce((s, i) => s + (i.realCost ?? 0) * (i.posUnits + i.externalUnits), 0);
-    assert.ok(Math.abs(recovered - (r.spendTotal - r.spendUnassigned)) <= 3, String(recovered));
+    const recovered = r.items.reduce(
+      (s, i) => s + (i.realCost ?? 0) * (i.posUnits + i.externalUnits),
+      0,
+    );
+    assert.ok(
+      Math.abs(recovered - (r.spendTotal - r.spendUnassigned)) <= 3,
+      String(recovered),
+    );
     assert.equal(r.purchases.length, 3);
     assert.equal(r.purchases.filter((p) => p.voided).length, 1);
     assert.equal(r.externalSales.length, 2);
@@ -287,21 +355,41 @@ try {
 
   await test("an ingredient used without purchases marks the item incomplete", async () => {
     await sell(b, [{ productId: b.products.california, quantity: 1 }]);
-    await purchase(b, [{ stockId: b.stock.carne, quantity: "1", subtotal: 20000 }]);
+    await purchase(b, [
+      { stockId: b.stock.carne, quantity: "1", subtotal: 20000 },
+    ]);
     const r = await report(b);
     const burrito = r.items[0];
-    assert.equal(burrito.realCost, 20000 * 0.2 / 0.2);
+    assert.equal(burrito.realCost, (20000 * 0.2) / 0.2);
     assert.deepEqual(burrito.missing, [b.stock.queso, b.stock.tortilla].sort());
-    assert.equal(r.ingredients.find((i) => i.stockId === b.stock.queso)?.status, "no_purchases");
+    assert.equal(
+      r.ingredients.find((i) => i.stockId === b.stock.queso)?.status,
+      "no_purchases",
+    );
   });
 
   await test("roles, plan and input checks", async () => {
     await rejects(report(a, a.s.cashier), "forbidden");
-    await rejects(purchase(a, [{ stockId: a.stock.carne, quantity: "1", subtotal: 1 }], a.s.cashier), "forbidden");
+    await rejects(
+      purchase(
+        a,
+        [{ stockId: a.stock.carne, quantity: "1", subtotal: 1 }],
+        a.s.cashier,
+      ),
+      "forbidden",
+    );
     await rejects(report(free), "pro_required");
-    await rejects(purchase(free, [{ stockId: free.stock.carne, quantity: "1", subtotal: 1 }]), /pro_required|free_selection_required/);
+    await rejects(
+      purchase(free, [
+        { stockId: free.stock.carne, quantity: "1", subtotal: 1 },
+      ]),
+      /pro_required|free_selection_required/,
+    );
     // Another tenant's stock item is invisible, so unknown.
-    await rejects(purchase(a, [{ stockId: b.stock.carne, quantity: "1", subtotal: 1 }]), "food_cost_unknown_stock");
+    await rejects(
+      purchase(a, [{ stockId: b.stock.carne, quantity: "1", subtotal: 1 }]),
+      "food_cost_unknown_stock",
+    );
     await rejects(
       run(a.s.manager, (tx) =>
         recordExternalSales(tx, a.s.manager, {
@@ -317,25 +405,57 @@ try {
       ),
       "food_cost_duplicate_product",
     );
-    await rejects(run(a.s.manager, (tx) => foodCostReport(tx, a.s.manager, { from: today, to: "2020-01-01" })), "reports_range_invalid");
+    await rejects(
+      run(a.s.manager, (tx) =>
+        foodCostReport(tx, a.s.manager, { from: today, to: "2020-01-01" }),
+      ),
+      "reports_range_invalid",
+    );
   });
 
   await test("RLS and grants: other tenants see nothing; no DELETE, no UPDATE outside the void columns", async () => {
     const r = await report(b);
     assert.equal(r.purchases.length, 1);
     assert.equal(r.externalSales.length, 0);
-    await rejects(run(a.s.manager, (tx) => tx`delete from food_cost_purchases`), /permission denied/);
-    await rejects(run(a.s.manager, (tx) => tx`delete from food_cost_purchase_lines`), /permission denied/);
-    await rejects(run(a.s.manager, (tx) => tx`update food_cost_purchases set total=0`), /permission denied/);
-    await rejects(run(a.s.manager, (tx) => tx`update food_cost_purchase_lines set subtotal=0`), /permission denied/);
-    await rejects(run(a.s.manager, (tx) => tx`update food_cost_external_sales set quantity=1`), /permission denied/);
-    const [{ n }] = await run(a.s.manager, (tx) => tx`select count(*)::int as n from food_cost_purchases where tenant_id=${b.tenantId}`);
+    await rejects(
+      run(a.s.manager, (tx) => tx`delete from food_cost_purchases`),
+      /permission denied/,
+    );
+    await rejects(
+      run(a.s.manager, (tx) => tx`delete from food_cost_purchase_lines`),
+      /permission denied/,
+    );
+    await rejects(
+      run(a.s.manager, (tx) => tx`update food_cost_purchases set total=0`),
+      /permission denied/,
+    );
+    await rejects(
+      run(
+        a.s.manager,
+        (tx) => tx`update food_cost_purchase_lines set subtotal=0`,
+      ),
+      /permission denied/,
+    );
+    await rejects(
+      run(
+        a.s.manager,
+        (tx) => tx`update food_cost_external_sales set quantity=1`,
+      ),
+      /permission denied/,
+    );
+    const [{ n }] = await run(
+      a.s.manager,
+      (tx) =>
+        tx`select count(*)::int as n from food_cost_purchases where tenant_id=${b.tenantId}`,
+    );
     assert.equal(n, 0);
   });
 
   await test("no stock movement is written by purchases", async () => {
-    const [{ n }] = await asAdmin(a.tenantId, (tx: any) =>
-      tx`select count(*)::int as n from stock_movements where tenant_id=${a.tenantId} and cause <> 'sale'`,
+    const [{ n }] = await asAdmin(
+      a.tenantId,
+      (tx: any) =>
+        tx`select count(*)::int as n from stock_movements where tenant_id=${a.tenantId} and cause <> 'sale'`,
     );
     assert.equal(n, 0);
   });

@@ -15,7 +15,16 @@ describe("computeFoodCost", () => {
       stock,
       spend: [{ stockId: "q", quantity: "96.67", subtotal: 1_380_698 }],
       usage: [{ productId: "p", stockId: "q", quantity: "90" }],
-      items: [{ productId: "p", name: name("California"), posUnits: 300, externalUnits: 450, paperCost: null, price: 25000 }],
+      items: [
+        {
+          productId: "p",
+          name: name("California"),
+          posUnits: 300,
+          externalUnits: 450,
+          paperCost: null,
+          price: 25000,
+        },
+      ],
     });
     expect(r.items[0].realCost).toBe(Math.round((1_380_698 / 90) * 0.12));
     expect(r.items[0].realCost).toBe(1841);
@@ -34,8 +43,22 @@ describe("computeFoodCost", () => {
         { productId: "p", stockId: "q", quantity: "0.24" },
       ],
       items: [
-        { productId: "p", name: name("Taco"), posUnits: 2, externalUnits: 0, paperCost: 500, price: 4000 },
-        { productId: "w", name: name("Agua"), posUnits: 1, externalUnits: 0, paperCost: null, price: 2000 },
+        {
+          productId: "p",
+          name: name("Taco"),
+          posUnits: 2,
+          externalUnits: 0,
+          paperCost: 500,
+          price: 4000,
+        },
+        {
+          productId: "w",
+          name: name("Agua"),
+          posUnits: 1,
+          externalUnits: 0,
+          paperCost: null,
+          price: 2000,
+        },
       ],
     });
     expect(r.spendTotal).toBe(9400);

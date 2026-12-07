@@ -25,7 +25,10 @@ import { lineFacts } from "./reports/summary.js";
 type Row = Record<string, any>;
 const label = (v: unknown): Label =>
   v && typeof v === "object" && "es" in v
-    ? { es: String((v as Label).es), en: String((v as Label).en ?? (v as Label).es) }
+    ? {
+        es: String((v as Label).es),
+        en: String((v as Label).en ?? (v as Label).es),
+      }
     : { es: "", en: "" };
 const intOrNull = (v: unknown) =>
   typeof v === "number" && Number.isSafeInteger(v) ? v : null;
@@ -181,50 +184,69 @@ export async function foodCostReport(
   } catch {
     throw new DomainError("reports_range_invalid", 400);
   }
-  const [pos, ext, stock, catalog, lines, purchases, external] = await Promise.all([
-    posUsage(tx, range),
-    externalUsage(tx, range),
-    tx<Row[]>`select id,name,unit,archived_at from stock_items order by lower(name)`,
-    tx<Row[]>`select id,data from catalog`,
-    tx<Row[]>`
+  const [pos, ext, stock, catalog, lines, purchases, external] =
+    await Promise.all([
+      posUsage(tx, range),
+      externalUsage(tx, range),
+      tx<
+        Row[]
+      >`select id,name,unit,archived_at from stock_items order by lower(name)`,
+      tx<Row[]>`select id,data from catalog`,
+      tx<Row[]>`
       select l.purchase_id,l.position,l.stock_id,l.quantity::text as quantity,l.subtotal::int8 as subtotal
       from food_cost_purchase_lines l
       join food_cost_purchases p on p.id = l.purchase_id
       where p.purchased_on between ${range.from}::date and ${range.to}::date
       order by l.purchase_id,l.position`,
-    tx<Row[]>`
+      tx<Row[]>`
       select p.id,p.purchased_on::text as purchased_on,p.supplier,p.note,p.total::int8 as total,
         p.voided_at,p.void_reason,e.name as created_by
       from food_cost_purchases p join employees e on e.id = p.created_by
       where p.purchased_on between ${range.from}::date and ${range.to}::date
       order by p.purchased_on desc,p.created_at desc`,
-    tx<Row[]>`
+      tx<Row[]>`
       select x.id,x.sold_on::text as sold_on,x.source,x.product_id,x.quantity,x.note,x.voided_at,x.void_reason
       from food_cost_external_sales x
       where x.sold_on between ${range.from}::date and ${range.to}::date
       order by x.sold_on desc,x.created_at desc`,
-  ]);
+    ]);
 
   const stockById = new Map(
-    stock.map((r) => [String(r.id), { id: String(r.id), name: String(r.name), unit: String(r.unit) }]),
+    stock.map((r) => [
+      String(r.id),
+      { id: String(r.id), name: String(r.name), unit: String(r.unit) },
+    ]),
   );
   const product = new Map(catalog.map((r) => [String(r.id), r.data as Row]));
-  const voided = new Set(purchases.filter((p) => p.voided_at).map((p) => String(p.id)));
+  const voided = new Set(
+    purchases.filter((p) => p.voided_at).map((p) => String(p.id)),
+  );
 
   const units = new Map<string, { name: Label; pos: number; ext: number }>();
   const entry = (pid: string, name: unknown) => {
     if (!units.has(pid))
-      units.set(pid, { name: label(name ?? product.get(pid)?.name), pos: 0, ext: 0 });
+      units.set(pid, {
+        name: label(name ?? product.get(pid)?.name),
+        pos: 0,
+        ext: 0,
+      });
     return units.get(pid)!;
   };
-  for (const r of pos.units) entry(String(r.product_id), r.name).pos += Number(r.units);
-  for (const r of ext.units) entry(String(r.product_id), product.get(String(r.product_id))?.name).ext += Number(r.units);
+  for (const r of pos.units)
+    entry(String(r.product_id), r.name).pos += Number(r.units);
+  for (const r of ext.units)
+    entry(String(r.product_id), product.get(String(r.product_id))?.name).ext +=
+      Number(r.units);
 
   const computed = computeFoodCost({
     stock: [...stockById.values()],
     spend: lines
       .filter((l) => !voided.has(String(l.purchase_id)))
-      .map((l) => ({ stockId: String(l.stock_id), quantity: l.quantity, subtotal: Number(l.subtotal) })),
+      .map((l) => ({
+        stockId: String(l.stock_id),
+        quantity: l.quantity,
+        subtotal: Number(l.subtotal),
+      })),
     usage: [...pos.usage, ...ext.usage].map((u) => ({
       productId: String(u.product_id),
       stockId: String(u.stock_id),
@@ -271,19 +293,17 @@ export async function foodCostReport(
       voidReason: p.void_reason ?? null,
       createdBy: String(p.created_by),
     })),
-    externalSales: external.map(
-      (x): FoodCostExternalSale => ({
-        id: String(x.id),
-        soldOn: x.sold_on,
-        source: x.source as FoodCostSource,
-        productId: String(x.product_id),
-        name: label(product.get(String(x.product_id))?.name),
-        quantity: Number(x.quantity),
-        note: x.note ?? null,
-        voided: !!x.voided_at,
-        voidReason: x.void_reason ?? null,
-      }),
-    ),
+    externalSales: external.map((x): FoodCostExternalSale => ({
+      id: String(x.id),
+      soldOn: x.sold_on,
+      source: x.source as FoodCostSource,
+      productId: String(x.product_id),
+      name: label(product.get(String(x.product_id))?.name),
+      quantity: Number(x.quantity),
+      note: x.note ?? null,
+      voided: !!x.voided_at,
+      voidReason: x.void_reason ?? null,
+    })),
     stockItems: stock
       .filter((r) => !r.archived_at)
       .map((r) => stockById.get(String(r.id))!),
@@ -292,7 +312,9 @@ export async function foodCostReport(
       .map((r) => ({
         id: String(r.id),
         name: label((r.data as Row)?.name),
-        hasRecipe: Array.isArray((r.data as Row)?.recipe) && (r.data as Row).recipe.length > 0,
+        hasRecipe:
+          Array.isArray((r.data as Row)?.recipe) &&
+          (r.data as Row).recipe.length > 0,
       }))
       .sort((a, b) => a.name.es.localeCompare(b.name.es, "es")),
   };

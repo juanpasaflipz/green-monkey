@@ -17,6 +17,7 @@ import kiosk from "./i18n/kiosk";
 import history from "./i18n/history";
 import delivery from "./i18n/delivery";
 import deliveryBrowser from "./i18n/delivery-browser";
+import foodCost from "./i18n/food-cost";
 
 /** Area modules, merged after the base strings. */
 export const areas = {
@@ -40,6 +41,8 @@ export const areas = {
   // Histórico de plataformas (041), after 040.
   delivery,
   deliveryBrowser,
+  // Costo por platillo (047).
+  foodCost,
 };
 const base = {
   es: {
@@ -575,6 +578,7 @@ export const strings = {
     ...history.es,
     ...delivery.es,
   ...deliveryBrowser.es,
+    ...foodCost.es,
   },
   en: {
     ...base.en,
@@ -595,6 +599,7 @@ export const strings = {
     ...history.en,
     ...delivery.en,
   ...deliveryBrowser.en,
+    ...foodCost.en,
   },
 };
 export type Key = keyof typeof strings.es;
@@ -739,6 +744,7 @@ export const errorText: Record<string, readonly [string, string]> = {
   ...history.errors,
   ...delivery.errors,
   ...deliveryBrowser.errors,
+  ...foodCost.errors,
 };
 export function translateError(code: string, locale: Locale) {
   return errorText[code]?.[locale === "es" ? 0 : 1] ?? strings[locale].error;
