@@ -312,3 +312,14 @@ DO $$ BEGIN
   GRANT SELECT,INSERT,UPDATE ON delivery_day_attempts TO gm_jobs_worker;
  END IF;
 END $$;
+
+-- 047 food-cost (Costo por platillo, docs/FOOD_COST.md). Guarded for schemas before 047. Purchases
+-- and delivery item counts are INSERT-only; the only UPDATE is the void columns. Lines are never
+-- changed. No DELETE; nothing for the worker or support roles.
+DO $$ BEGIN
+ IF to_regclass('public.food_cost_external_sales') IS NOT NULL THEN
+  REVOKE UPDATE, DELETE ON food_cost_purchases, food_cost_purchase_lines, food_cost_external_sales FROM gm_app;
+  GRANT SELECT, INSERT ON food_cost_purchases, food_cost_purchase_lines, food_cost_external_sales TO gm_app;
+  GRANT UPDATE (voided_at, voided_by, void_reason) ON food_cost_purchases, food_cost_external_sales TO gm_app;
+ END IF;
+END $$;
