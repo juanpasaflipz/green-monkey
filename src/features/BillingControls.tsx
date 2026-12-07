@@ -92,8 +92,8 @@ export function BillingControls({
     return (
       <p className="muted">
         {es
-          ? `Las suscripciones y la prueba de ${PRO_OFFER.trialDays} días aún no están disponibles.`
-          : `Subscriptions and the ${PRO_OFFER.trialDays}-day trial are not yet available.`}
+          ? `Las suscripciones aún no están disponibles. Durante el lanzamiento, el equipo de Green Monkey activa ${PRO_OFFER.trialDays} días de Pro en un plazo máximo de 24 horas, sin costo, contados desde la creación de tu restaurante.`
+          : `Subscriptions are not available yet. During launch, the Green Monkey team activates ${PRO_OFFER.trialDays} days of Pro within 24 hours, at no cost, counted from when your restaurant is created.`}
       </p>
     );
   const pending =

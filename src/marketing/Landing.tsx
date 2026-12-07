@@ -136,15 +136,15 @@ export default function Landing() {
     [
       t("¿Puedo empezar gratis?", "Can I start for free?"),
       t(
-        "El plan Free no tiene fecha de vencimiento. Green Monkey está en beta: el acceso depende de la configuración de tu entorno. Los pilotos beta permanecen gratis hasta que los flujos Pro prometidos estén validados.",
-        "The Free plan does not expire. Green Monkey is in beta: access depends on your environment’s configuration. Beta pilots stay free until the promised Pro workflows are qualified.",
+        "El plan Free no tiene fecha de vencimiento. Green Monkey está en beta: el acceso depende de la configuración de tu entorno.",
+        "The Free plan does not expire. Green Monkey is in beta: access depends on your environment’s configuration.",
       ),
     ],
     [
-      t("¿Cómo funcionará la prueba Pro?", "How will the Pro trial work?"),
+      t("¿Cómo funciona la prueba Pro?", "How does the Pro trial work?"),
       t(
-        `Al habilitarse, tendrás ${PRO_OFFER.trialDays} días desde la creación del restaurante, sin tarjeta. Al terminar, pasarás a Free si no eliges una suscripción. La prueba y los cobros de suscripción aún no están activos.`,
-        `Once enabled, you’ll have ${PRO_OFFER.trialDays} days from restaurant creation, with no card required. You’ll return to Free unless you choose a subscription. Trials and subscription billing are not active yet.`,
+        `Son ${PRO_OFFER.trialDays} días de Pro sin costo, contados desde que creas tu restaurante. No pedimos tarjeta. El equipo de Green Monkey activa la prueba en un plazo máximo de 24 horas después de que creas el restaurante. Al terminar, pasas a Free, salvo que elijas una suscripción; las suscripciones se abrirán más adelante.`,
+        `You get ${PRO_OFFER.trialDays} days of Pro at no cost, counted from when you create your restaurant. No card is needed. The Green Monkey team activates the trial within 24 hours after the restaurant is created. When it ends, you move to Free unless you choose a subscription; subscriptions will open later.`,
       ),
     ],
     [
@@ -265,8 +265,8 @@ export default function Landing() {
             </div>
             <p className="gm-fine">
               {t(
-                "En beta · Plan Free disponible · Pro próximamente",
-                "In beta · Free plan available · Pro coming soon",
+                `En beta · Plan Free disponible · ${PRO_OFFER.trialDays} días de Pro gratis, sin tarjeta`,
+                `In beta · Free plan available · ${PRO_OFFER.trialDays} days of Pro free, no card`,
               )}
             </p>
           </div>
@@ -703,8 +703,8 @@ export default function Landing() {
               <article className="gm-plan gm-pro">
                 <span className="gm-plan-label">
                   {t(
-                    "PRÓXIMAMENTE · PRECIO DE LANZAMIENTO",
-                    "COMING SOON · LAUNCH PRICING",
+                    "SUSCRIPCIONES PRÓXIMAMENTE · PRECIO DE LANZAMIENTO",
+                    "SUBSCRIPTIONS COMING SOON · LAUNCH PRICING",
                   )}
                 </span>
                 <h3>Pro</h3>
@@ -759,14 +759,14 @@ export default function Landing() {
               </span>
               <h3>
                 {t(
-                  "Beta gratuita. Una prueba Pro cuando esté lista.",
-                  "Free beta. A Pro trial when it’s ready.",
+                  `Beta gratuita, con ${PRO_OFFER.trialDays} días de Pro sin costo.`,
+                  `Free beta, with ${PRO_OFFER.trialDays} days of Pro at no cost.`,
                 )}
               </h3>
               <p>
                 {t(
-                  `La prueba de ${PRO_OFFER.trialDays} días sin tarjeta comenzará al crear tu restaurante cuando se habilite. Hoy las suscripciones y la prueba aún no están activas; algunas funciones avanzadas siguen en desarrollo. Los pilotos beta permanecen gratis hasta validar los flujos Pro prometidos.`,
-                  `The ${PRO_OFFER.trialDays}-day trial without a card will start when you create your restaurant, once enabled. Subscriptions and trials are not active today; some advanced features remain in development. Beta pilots stay free until the promised Pro workflows are qualified.`,
+                  `Crea tu restaurante y el equipo de Green Monkey te activa ${PRO_OFFER.trialDays} días de Pro en un plazo máximo de 24 horas, sin costo y sin tarjeta, contados desde la creación del restaurante. Al terminar, tu restaurante pasa a Free, salvo que elijas una suscripción; las suscripciones se abrirán más adelante. Algunas funciones avanzadas siguen en desarrollo.`,
+                  `Create your restaurant and the Green Monkey team activates ${PRO_OFFER.trialDays} days of Pro for you within 24 hours, at no cost and with no card, counted from when the restaurant is created. When they end, your restaurant moves to Free unless you choose a subscription; subscriptions will open later. Some advanced features are still in development.`,
                 )}
               </p>
             </div>
