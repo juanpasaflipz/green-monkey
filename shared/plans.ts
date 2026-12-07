@@ -42,7 +42,8 @@ export const PLAN_FEATURES = {
   ],
 } as const;
 
-/** Owner-approved commercial policy, September 13, 2026. These are subscription
+/** Owner-approved commercial policy, September 13, 2026; trial raised from 14 to
+ * 30 days by the owner on December 6, 2026. These are subscription
  * amounts, never restaurant tender totals. Checkout must verify configured Stripe
  * Price records against this policy before offering a purchase.
  */
@@ -50,7 +51,7 @@ export const PRO_OFFER = {
   currency: "MXN",
   monthlyMinor: 79_900,
   annualMinor: 799_000,
-  trialDays: 14,
+  trialDays: 30,
   trialRequiresCard: false,
   trialStartsAt: "restaurant_creation",
   billingUnit: "restaurant_location",

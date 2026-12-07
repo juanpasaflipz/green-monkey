@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Locale } from "../../shared/domain";
+import { PRO_OFFER } from "../../shared/plans";
 import { Button, Field } from "../components/ui";
 import { changeRestaurant, db } from "../offline";
 import { clearSessionScope, responseError } from "../api";
@@ -386,8 +387,8 @@ export function OwnerAccess({
           <label className="opening-day">
             <input type="checkbox" name="trialRequested" defaultChecked />
             {locale === "es"
-              ? "Prueba Pro de 14 días sin tarjeta (sandbox). Desmarca para continuar en Free. Si la activación tarda, puedes seguir usando tu restaurante."
-              : "14-day Pro trial without a card (sandbox). Uncheck to continue on Free. You can keep using your restaurant while activation is pending."}
+              ? `Prueba Pro de ${PRO_OFFER.trialDays} días sin tarjeta (sandbox). Desmarca para continuar en Free. Si la activación tarda, puedes seguir usando tu restaurante.`
+              : `${PRO_OFFER.trialDays}-day Pro trial without a card (sandbox). Uncheck to continue on Free. You can keep using your restaurant while activation is pending.`}
           </label>
         ) : (
           <p className="muted">{t.free}</p>

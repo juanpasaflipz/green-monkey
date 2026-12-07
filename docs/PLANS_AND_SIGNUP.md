@@ -13,7 +13,7 @@ catalog provisioning and rerun passed for both approved prices; see
 below about missing Stripe credentials are superseded. Subscription activation,
 durable webhook integration and full sandbox flow verification remain pending.
 
-Status: commercial policy approved by the owner on September 13, 2026. Free forever; Pro MXN 799 monthly or MXN 7,990 annually per restaurant location, before applicable taxes. Kiosk is included in Pro; no per-employee Pro fee. The 14-day trial requires no card and starts at restaurant creation, not identity authentication. Beta pilots stay free until promised Pro workflows are qualified. This is not a claim of enabled billing; implementation and verification are recorded below.
+Status: commercial policy approved by the owner on September 13, 2026. Free forever; Pro MXN 799 monthly or MXN 7,990 annually per restaurant location, before applicable taxes. Kiosk is included in Pro; no per-employee Pro fee. The trial (14 days at approval; 30 days since the owner's December 6, 2026 launch decision) requires no card and starts at restaurant creation, not identity authentication. Beta pilots stay free until promised Pro workflows are qualified. This is not a claim of enabled billing; implementation and verification are recorded below.
 
 ## Approved packaging
 
@@ -38,7 +38,7 @@ Do not cap completed order count or withhold refunds/history behind an upgrade. 
 
 ## Trial and upgrade
 
-The approved trial lasts 14 days from successful verified-owner restaurant creation. This gives two weekly service cycles without making an unsupported claim about optimal conversion. Show the exact expiry date and remaining days. Offer Free without a trial for owners who prefer it. One trial per organization; creating another location or linking another login must not reset it.
+The approved trial lasts 30 days from successful verified-owner restaurant creation (`PRO_OFFER.trialDays`; raised from 14 by the owner on December 6, 2026). While Stripe trials stay off at launch, the Green Monkey team grants it per restaurant with the support CLI (`scripts/launch-grants.ts` lists the restaurants still due, with the organization's signup date as the start). Show the exact expiry date and remaining days. Offer Free without a trial for owners who prefer it. One trial per organization; creating another location or linking another login must not reset it.
 
 Create a Stripe Customer and trial subscription using configured Pro Price IDs and no required payment method. Choose cancellation when the trial ends without a payment method; Green Monkey then retains the Free account. Store a durable provisioning attempt and reuse idempotency keys so retries never create duplicate subscriptions. If Stripe is unavailable, complete Free signup, show trial activation as pending, and start the full trial only when Stripe confirms creation.
 

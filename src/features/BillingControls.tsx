@@ -92,8 +92,8 @@ export function BillingControls({
     return (
       <p className="muted">
         {es
-          ? "Las suscripciones y la prueba de 14 días aún no están disponibles."
-          : "Subscriptions and the 14-day trial are not yet available."}
+          ? `Las suscripciones y la prueba de ${PRO_OFFER.trialDays} días aún no están disponibles.`
+          : `Subscriptions and the ${PRO_OFFER.trialDays}-day trial are not yet available.`}
       </p>
     );
   const pending =
@@ -255,8 +255,8 @@ export function BillingControls({
           {!hasSubscription && !status.billing?.trial_used && (
             <Button disabled={busy} onClick={() => void request("trial")}>
               {es
-                ? "Iniciar prueba de 14 días sin tarjeta"
-                : "Start 14-day trial without a card"}
+                ? `Iniciar prueba de ${PRO_OFFER.trialDays} días sin tarjeta`
+                : `Start ${PRO_OFFER.trialDays}-day trial without a card`}
             </Button>
           )}
           <Button

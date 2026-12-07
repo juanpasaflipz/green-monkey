@@ -260,7 +260,7 @@ to a free port when running both.
 
 Free remains free. Pro is MXN 799 monthly or MXN 7,990 annually, paid upfront,
 per restaurant location, before applicable taxes. Annual billing saves MXN 1,598.
-Kiosk is included in Pro, with no per-employee fee. The approved trial is 14 days,
+Kiosk is included in Pro, with no per-employee fee. The approved trial is 30 days,
 without a card, starting at restaurant creation. Beta pilots remain free until
 the promised Pro workflows qualify. Trial and subscription provisioning are implemented and verified in the dedicated
 sandbox. Owner billing controls are enabled only for the configured sandbox.

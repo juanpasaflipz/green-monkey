@@ -29,7 +29,7 @@ describe("approved Pro offer", () => {
   it("bills annually for exactly ten months and includes kiosk without employee fees", () => {
     expect(PRO_OFFER.annualMinor).toBe(PRO_OFFER.monthlyMinor * 10);
     expect(PRO_ANNUAL_SAVING_MINOR).toBe(159800);
-    expect(PRO_OFFER.trialDays).toBe(14);
+    expect(PRO_OFFER.trialDays).toBe(30);
     expect(PRO_OFFER.trialRequiresCard).toBe(false);
     expect(PRO_OFFER.perEmployeeFee).toBe(false);
     expect(PLAN_FEATURES.pro).toContain("kiosk");
