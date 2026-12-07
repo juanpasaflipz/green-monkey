@@ -348,7 +348,7 @@ describe("sandbox subscription transport", () => {
     const sub = {
       ...subscription(),
       status: "trialing",
-      trial_end: now + 14 * 86400,
+      trial_end: now + 30 * 86400,
     };
     const f = fixture({ subscription: sub });
     expect(await f.service.createTrial(scope, "month", operationId)).toEqual({
@@ -356,7 +356,7 @@ describe("sandbox subscription transport", () => {
       trialEnd: new Date(sub.trial_end * 1000).toISOString(),
     });
     const form = f.posts()[0][1]?.body as URLSearchParams;
-    expect(form.get("trial_period_days")).toBe("14");
+    expect(form.get("trial_period_days")).toBe("30");
     expect(
       form.get("trial_settings[end_behavior][missing_payment_method]"),
     ).toBe("cancel");
@@ -752,7 +752,7 @@ describe("SaaS tax parameters (account 031, GAP-6)", () => {
   const trialing = () => ({
     ...subscription(),
     status: "trialing",
-    trial_end: now + 14 * 86400,
+    trial_end: now + 30 * 86400,
   });
 
   it("off mode trial/checkout forms are unchanged", async () => {

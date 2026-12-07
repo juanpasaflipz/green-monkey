@@ -31,7 +31,9 @@ import {
   validateSupportArgs,
   type SupportIO,
 } from "../scripts/support-commands.js";
+import { launchRows, planLaunchGrants } from "../scripts/launch-grants.js";
 import { LEGAL_DOCUMENTS } from "../shared/legal.js";
+import { PRO_OFFER } from "../shared/plans.js";
 import type { Session } from "../shared/domain.js";
 
 const { runtime, migration } = isolatedTarget(process.env);
@@ -874,8 +876,69 @@ try {
     assert.equal(logged.organization_id, org.organizationId);
     assert.ok(!textOf(logged).includes(stranger));
   });
+  await test("13 support: launch-grants lists a new restaurant without Pro (owner email, start date, until = start + trialDays) in a read-only transaction, its printed grant runs, and the granted restaurant drops off the list", async () => {
+    const email = `launch-owner-${role}@example.com`;
+    const login = await signInGoogleOwner(sql, {
+      issuer: "https://accounts.google.com",
+      subject: randomUUID(),
+      email,
+      name: "Dueña Lanzamiento",
+    });
+    const { tenantId: launchTenant } = await withOwner(
+      sql,
+      login,
+      undefined,
+      (tx, a) =>
+        createOwnerRestaurant(
+          tx,
+          a,
+          {
+            restaurantName: `Lanzamiento ${role.slice(-6)}`,
+            currency: "MXN",
+            timezone: "America/Mexico_City",
+            cutoff: 240,
+            openingDays: [1, 2, 3, 4, 5, 6, 7],
+          },
+          legal,
+        ),
+    );
+    const actions = async () =>
+      (await admin`select count(*)::int as n from support_actions`)[0].n;
+    const before = await actions();
+    const listed = (await launchRows(support!)).find(
+      (r) => r.tenant_id === launchTenant,
+    );
+    assert.equal(await actions(), before, "listing writes nothing");
+    assert.ok(listed);
+    assert.equal(listed.owner_email, email);
+    // Unpublished legal signup (this suite) records no DPA: the owner account's date.
+    assert.equal(listed.started_from, "account");
+    const [expected] =
+      await admin`select ((a.created_at at time zone 'America/Mexico_City')::date + ${PRO_OFFER.trialDays}::int)::text as until
+        from owner_accounts a where lower(a.email)=${email}`;
+    assert.equal(listed.until, expected.until);
+    const [plan] = planLaunchGrants([listed], "Operadora Prueba");
+    assert.equal(plan.kind, "grant");
+    assert.ok(
+      plan.kind === "grant" &&
+        plan.command.includes(
+          `grant-entitlement --tenant ${launchTenant} --until ${expected.until}`,
+        ),
+    );
+    await cli(support!, [
+      "grant-entitlement",
+      "--tenant",
+      launchTenant,
+      "--until",
+      expected.until,
+      "--yes",
+    ]);
+    assert.ok(
+      !(await launchRows(support!)).some((r) => r.tenant_id === launchTenant),
+    );
+  });
   console.log(
-    `Support DB passed (${checks} checks): vendor CLI least privilege (every write bound to a same-transaction action row), unlock, grants, transfers, Free device and the ARCO tools (rectify, block, anonymize, redact). Fixtures retained.`,
+    `Support DB passed (${checks} checks): vendor CLI least privilege (every write bound to a same-transaction action row), unlock, grants, launch trial listing, transfers, Free device and the ARCO tools (rectify, block, anonymize, redact). Fixtures retained.`,
   );
 } finally {
   await support?.end();

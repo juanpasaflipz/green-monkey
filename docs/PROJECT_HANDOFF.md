@@ -136,7 +136,7 @@ other providers; do not claim unverified integrations work.
 - Free forever.
 - Pro **MXN 799/month** or **MXN 7,990/year upfront**, per restaurant location,
   before applicable taxes. Annual saves MXN 1,598 (two months free).
-- **14-day Pro trial without a card**, beginning at restaurant creation rather
+- **30-day Pro trial without a card**, beginning at restaurant creation rather
   than bare identity sign-in. Expiry returns to Free unless the owner subscribes.
 - **Kiosk is included in Pro**, along with QR ordering, advanced inventory,
   recipes/purchasing, reporting/margins, multiple registers and expanded team.

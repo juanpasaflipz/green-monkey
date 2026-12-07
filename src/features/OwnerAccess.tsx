@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Locale } from "../../shared/domain";
+import { PRO_OFFER } from "../../shared/plans";
 import { Button, Field } from "../components/ui";
 import { changeRestaurant, db } from "../offline";
 import { clearSessionScope, responseError } from "../api";
@@ -58,7 +59,7 @@ const copy = {
     create: "Crear restaurante gratis",
     enter: "Entrar",
     logout: "Cerrar sesión de cuenta",
-    free: "Plan Free. La prueba Pro aún no está disponible; no se solicitará tarjeta ni se hará ningún cobro.",
+    free: `Empiezas en Free. Después de crear tu restaurante, el equipo de Green Monkey activa ${PRO_OFFER.trialDays} días de Pro en un plazo máximo de 24 horas, sin costo, contados desde la creación. No pedimos tarjeta ni hacemos ningún cobro.`,
     error:
       "No se pudo completar la solicitud. Revisa tu conexión e inténtalo de nuevo.",
     authError:
@@ -94,7 +95,7 @@ const copy = {
     create: "Create free restaurant",
     enter: "Enter",
     logout: "Sign out of account",
-    free: "Free plan. The Pro trial is not available yet; no card is requested and no charge will be made.",
+    free: `You start on Free. After you create your restaurant, the Green Monkey team activates ${PRO_OFFER.trialDays} days of Pro within 24 hours, at no cost, counted from creation. No card is requested and no charge is made.`,
     error:
       "The request could not be completed. Check your connection and try again.",
     authError: "Google sign-in could not be verified. Please sign in again.",
@@ -386,8 +387,8 @@ export function OwnerAccess({
           <label className="opening-day">
             <input type="checkbox" name="trialRequested" defaultChecked />
             {locale === "es"
-              ? "Prueba Pro de 14 días sin tarjeta (sandbox). Desmarca para continuar en Free. Si la activación tarda, puedes seguir usando tu restaurante."
-              : "14-day Pro trial without a card (sandbox). Uncheck to continue on Free. You can keep using your restaurant while activation is pending."}
+              ? `Prueba Pro de ${PRO_OFFER.trialDays} días sin tarjeta (sandbox). Desmarca para continuar en Free. Si la activación tarda, puedes seguir usando tu restaurante.`
+              : `${PRO_OFFER.trialDays}-day Pro trial without a card (sandbox). Uncheck to continue on Free. You can keep using your restaurant while activation is pending.`}
           </label>
         ) : (
           <p className="muted">{t.free}</p>

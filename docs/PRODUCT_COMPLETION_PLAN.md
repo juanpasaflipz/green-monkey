@@ -48,7 +48,7 @@ Do not remove required features merely to make the release checklist green.
 - Free forever: one location, one selling device, owner plus two named employees.
   Pro: MXN 799/month or MXN 7,990/year upfront per location, taxes additional,
   kiosk included, no employee fee. Annual savings: MXN 1,598.
-- One 14-day no-card Pro trial per organization, beginning at restaurant creation
+- One 30-day no-card Pro trial per organization, beginning at restaurant creation
   or confirmed provisioning after an outage, not at identity sign-in. Additional
   locations share the original subscription/trial end. Preserve quote/consent.
 - Downgrade preserves records, export, refunds, outstanding cash work and recovery.
