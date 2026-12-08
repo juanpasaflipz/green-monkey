@@ -11,6 +11,7 @@ import { Decimal } from "decimal.js";
 import { z } from "zod";
 import { id, money, type Label } from "./domain.js";
 import { quantityText } from "./menu-schema.js";
+import { addDays, isBusinessDate } from "./reports.js";
 
 export const FOOD_COST_SOURCES = [
   "uber_eats",
@@ -24,7 +25,24 @@ export const FOOD_COST_LIMITS = {
   externalLines: 200,
 } as const;
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine(isBusinessDate, "invalid_date");
+
+/** The earliest purchase or sale date accepted. */
+export const FOOD_COST_FIRST_DATE = "2020-01-01";
+/**
+ * A purchase or platform-sale date the report can show and void later: a real date from
+ * FOOD_COST_FIRST_DATE to tomorrow's business date (a ticket dated after midnight).
+ */
+export function foodCostDateAllowed(date: string, today: string): boolean {
+  return (
+    isBusinessDate(date) &&
+    date >= FOOD_COST_FIRST_DATE &&
+    date <= addDays(today, 1)
+  );
+}
 const optionalText = (max: number) =>
   z
     .string()
@@ -114,6 +132,8 @@ export type FoodCostItem = {
   marginBps: number | null;
   /** Stock ids it used that had no purchases in the range (its cost is incomplete). */
   missing: string[];
+  /** POS units sold while their line had no recipe (before the recipe existed): not costed. */
+  unrecipedUnits: number;
   /** Sold without any recipe: its cost cannot be measured. */
   noRecipe: boolean;
 };
@@ -172,6 +192,8 @@ export type FoodCostInput = {
     name: Label;
     posUnits: number;
     externalUnits: number;
+    /** Of posUnits, those whose line carried no recipe. */
+    unrecipedUnits: number;
     paperCost: number | null;
     price: number | null;
   }[];
@@ -245,7 +267,9 @@ export function computeFoodCost(input: FoodCostInput): {
   );
 
   const items: FoodCostItem[] = input.items.map((it) => {
-    const units = it.posUnits + it.externalUnits;
+    // Units sold without a recipe on their line used ingredients nobody counted: the cost per
+    // unit is over the units that carried a recipe, and the item is flagged incomplete.
+    const units = it.posUnits + it.externalUnits - it.unrecipedUnits;
     const lines = byItem.get(it.productId);
     const missing: string[] = [];
     let total = D(0);
@@ -275,6 +299,7 @@ export function computeFoodCost(input: FoodCostInput): {
           ? bps(D(it.price - realCost).div(it.price))
           : null,
       missing: missing.sort(),
+      unrecipedUnits: it.unrecipedUnits,
       noRecipe: !lines || lines.size === 0,
     };
   });

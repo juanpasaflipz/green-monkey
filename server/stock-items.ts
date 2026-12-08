@@ -152,7 +152,10 @@ export async function saveStockItem(tx: Tx, s: Session, raw: unknown) {
       throw new DomainError("duplicate_name", 409);
     if (old && old.unit !== p.unit) {
       const usage = await recipeUsage(tx, false);
-      if (old.has_movements || used(usage.get(p.id)))
+      // Purchase quantities (047) are in the item's unit too: a change would rewrite them.
+      const [purchased] =
+        await tx`select 1 from food_cost_purchase_lines where stock_id=${p.id} limit 1`;
+      if (old.has_movements || used(usage.get(p.id)) || purchased)
         throw new DomainError("unit_locked", 409);
     }
     if (!old) {

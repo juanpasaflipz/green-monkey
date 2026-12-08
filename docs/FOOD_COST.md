@@ -25,6 +25,12 @@ Purchases and platform counts are INSERT-only. A mistake is voided with a reason
 again; voided rows stay listed and are left out of the figures. Nothing here writes stock
 movements, receipts, orders or expenses.
 
+Database guards (047 triggers): a void is one-way (no un-voiding, no rewriting the reason); a
+purchase's lines can only be inserted in the transaction that created it; a stock item's unit is
+locked once a purchase line uses it (as recipes and movements already lock it). Dates must be real
+calendar dates from 2020-01-01 to tomorrow's business date. Amounts accept a decimal comma
+("25,50") and thousands commas ("1,234.50"). The report reads one REPEATABLE READ snapshot.
+
 ## What the report shows
 
 - **Platillos:** units sold at the POS and on platforms, the typed (catalog) cost, the real cost,
@@ -43,6 +49,9 @@ movements, receipts, orders or expenses.
 - Recipe quantity and purchase quantity must use the stock item's unit (for example kg for
   cheese, with the recipe saying 0.12 kg per scoop).
 - Platform item counts are typed in. Platform modifiers are not counted.
+- POS units sold before an item had a recipe are not costed: the item shows "N vendidos antes de
+  tener receta" and its cost is over the units that had one. Those sales' ingredients are also
+  missing from "used", so the cost per use of those ingredients reads high for that range.
 - The real cost is not written back to the product's cost.
 
 ## Growing into the full module

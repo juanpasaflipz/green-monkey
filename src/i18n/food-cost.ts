@@ -31,6 +31,8 @@ export default defineArea({
     foodCostStatusOk: "Completo",
     foodCostStatusMissing: "Falta compra: {names}",
     foodCostStatusNoRecipe: "Sin receta",
+    foodCostStatusUnreciped:
+      "{count} vendidos antes de tener receta (no se costean)",
     foodCostStatusNoPurchases: "Sin compras",
     foodCostStatusNotUsed: "Sin usos",
     foodCostPerUnit: "{amount} / {unit}",
@@ -105,6 +107,8 @@ export default defineArea({
     foodCostStatusOk: "Complete",
     foodCostStatusMissing: "Missing purchase: {names}",
     foodCostStatusNoRecipe: "No recipe",
+    foodCostStatusUnreciped:
+      "{count} sold before the recipe existed (not costed)",
     foodCostStatusNoPurchases: "No purchases",
     foodCostStatusNotUsed: "No uses",
     foodCostPerUnit: "{amount} / {unit}",
@@ -166,5 +170,9 @@ export default defineArea({
       "Each item goes only once per entry.",
     ],
     food_cost_already_voided: ["Ya estaba anulado.", "It was already voided."],
+    food_cost_date_invalid: [
+      "La fecha debe ser real, desde 2020 y no después de mañana.",
+      "The date must be real, from 2020 and no later than tomorrow.",
+    ],
   },
 });

@@ -9,10 +9,16 @@ import { managers, permit } from "./auth.js";
 import { requirePro } from "./entitlements.js";
 import { requireSelling } from "./free-limits.js";
 import { DomainError, type Label, type Session } from "../shared/domain.js";
-import { LIMITS, parseRange, type DateRange } from "../shared/reports.js";
+import {
+  currentBusinessDate,
+  LIMITS,
+  parseRange,
+  type DateRange,
+} from "../shared/reports.js";
 import {
   computeFoodCost,
   externalSalesInput,
+  foodCostDateAllowed,
   purchaseInput,
   voidInput,
   type FoodCostExternalSale,
@@ -33,16 +39,25 @@ const label = (v: unknown): Label =>
 const intOrNull = (v: unknown) =>
   typeof v === "number" && Number.isSafeInteger(v) ? v : null;
 
+function requireDate(s: Session, date: string) {
+  if (!foodCostDateAllowed(date, currentBusinessDate(s.restaurant)))
+    throw new DomainError("food_cost_date_invalid", 400);
+}
+
 /** Registers one purchase (a ticket or a market buy) with its ingredient lines. */
 export async function recordPurchase(tx: Tx, s: Session, raw: unknown) {
   permit(s, managers);
   const p = purchaseInput.parse(raw);
+  requireDate(s, p.purchasedOn);
   return once(tx, s, p.operationId, "food_cost.purchase", p, async () => {
     await requireSelling(tx, s);
     await requirePro(tx);
-    const stockIds = [...new Set(p.lines.map((l) => l.stockId))];
+    const stockIds = [...new Set(p.lines.map((l) => l.stockId))].sort();
+    // FOR SHARE (in id order): a concurrent unit change of these items waits, then finds the
+    // lines and refuses (unit_locked); the 047 trigger refuses it in the database as well.
     const found =
-      await tx`select id from stock_items where id = any(${stockIds}::uuid[]) and archived_at is null`;
+      await tx`select id from stock_items where id = any(${stockIds}::uuid[]) and archived_at is null
+        order by id for share`;
     if (found.length !== stockIds.length)
       throw new DomainError("food_cost_unknown_stock", 400);
     for (const l of p.lines)
@@ -67,6 +82,7 @@ export async function recordPurchase(tx: Tx, s: Session, raw: unknown) {
 export async function recordExternalSales(tx: Tx, s: Session, raw: unknown) {
   permit(s, managers);
   const p = externalSalesInput.parse(raw);
+  requireDate(s, p.soldOn);
   return once(tx, s, p.operationId, "food_cost.external_sales", p, async () => {
     await requireSelling(tx, s);
     await requirePro(tx);
@@ -136,7 +152,10 @@ async function posUsage(tx: Tx, range: DateRange) {
     tx<Row[]>`
       with lf as (${lineFacts(tx, range)})
       select product_id, (array_agg(data->'name' order by business_date desc, line_id desc))[1] as name,
-        sum(qty - voided_units)::int8 as units
+        sum(qty - voided_units)::int8 as units,
+        coalesce(sum(qty - voided_units) filter (
+          where jsonb_typeof(data->'recipe') is distinct from 'array'
+             or jsonb_array_length(data->'recipe') = 0), 0)::int8 as unreciped
       from lf where qty - voided_units > 0 group by product_id`,
     tx<Row[]>`
       with lf as (${lineFacts(tx, range)})
@@ -222,18 +241,25 @@ export async function foodCostReport(
     purchases.filter((p) => p.voided_at).map((p) => String(p.id)),
   );
 
-  const units = new Map<string, { name: Label; pos: number; ext: number }>();
+  const units = new Map<
+    string,
+    { name: Label; pos: number; ext: number; unreciped: number }
+  >();
   const entry = (pid: string, name: unknown) => {
     if (!units.has(pid))
       units.set(pid, {
         name: label(name ?? product.get(pid)?.name),
         pos: 0,
         ext: 0,
+        unreciped: 0,
       });
     return units.get(pid)!;
   };
-  for (const r of pos.units)
-    entry(String(r.product_id), r.name).pos += Number(r.units);
+  for (const r of pos.units) {
+    const e = entry(String(r.product_id), r.name);
+    e.pos += Number(r.units);
+    e.unreciped += Number(r.unreciped);
+  }
   for (const r of ext.units)
     entry(String(r.product_id), product.get(String(r.product_id))?.name).ext +=
       Number(r.units);
@@ -259,6 +285,7 @@ export async function foodCostReport(
         name: u.name,
         posUnits: u.pos,
         externalUnits: u.ext,
+        unrecipedUnits: u.unreciped,
         paperCost: intOrNull(data?.cost),
         price: intOrNull(data?.price),
       };

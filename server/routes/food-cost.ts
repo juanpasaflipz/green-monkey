@@ -8,6 +8,8 @@
  *   POST /api/food-cost/external-sales/void     void one delivery count row
  */
 import type { RouteContext } from "../http.js";
+import type { AuthRequest } from "../auth.js";
+import { snapshotTenant } from "../reports/snapshot.js";
 import {
   foodCostReport,
   recordExternalSales,
@@ -16,10 +18,21 @@ import {
   voidPurchase,
 } from "../food-cost.js";
 
-export function register({ route }: RouteContext) {
-  route("get", "/food-cost", (tx, s, req) =>
-    foodCostReport(tx, s, req.query as { from?: unknown; to?: unknown }),
-  );
+export function register({ app, sql, route }: RouteContext) {
+  // One read-only REPEATABLE READ snapshot, like the other reports: a purchase committed while
+  // the report reads is in all of its figures or in none. Never cached.
+  app.get("/api/food-cost", async (req, res, next) => {
+    try {
+      const s = (req as unknown as AuthRequest).session;
+      const out = await snapshotTenant(sql, s.tenantId, (tx) =>
+        foodCostReport(tx, s, req.query as { from?: unknown; to?: unknown }),
+      );
+      res.set("Cache-Control", "no-store");
+      res.json(out);
+    } catch (e) {
+      next(e);
+    }
+  });
   route("post", "/food-cost/purchases", (tx, s, req) =>
     recordPurchase(tx, s, req.body),
   );

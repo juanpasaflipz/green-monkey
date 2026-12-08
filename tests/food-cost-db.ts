@@ -451,6 +451,108 @@ try {
     assert.equal(n, 0);
   });
 
+  await test("guards: voids are one-way, lines only in the purchase's own transaction, units locked by purchases", async () => {
+    // wrongPurchase was voided above: neither undo nor rewrite of the reason gets through.
+    await rejects(
+      run(
+        a.s.manager,
+        (tx) =>
+          tx`update food_cost_purchases set voided_at=null, voided_by=null, void_reason=null where id=${wrongPurchase}`,
+      ),
+      /food_cost_void_final/,
+    );
+    await rejects(
+      run(
+        a.s.manager,
+        (tx) =>
+          tx`update food_cost_purchases set void_reason='Otro motivo' where id=${wrongPurchase}`,
+      ),
+      /food_cost_void_final/,
+    );
+    const { id } = await purchase(a, [
+      { stockId: a.stock.carne, quantity: "1", subtotal: 100 },
+    ]);
+    await rejects(
+      run(
+        a.s.manager,
+        (
+          tx,
+        ) => tx`insert into food_cost_purchase_lines(tenant_id,purchase_id,position,stock_id,quantity,subtotal)
+        values(${a.tenantId},${id},5,${a.stock.carne},1,1)`,
+      ),
+      /food_cost_purchase_closed/,
+    );
+    // A purchase inserted with an old created_at is stamped with its own transaction's.
+    const late = randomUUID();
+    await run(a.s.manager, async (tx) => {
+      await tx`insert into food_cost_purchases(tenant_id,id,purchased_on,total,created_by,created_at)
+        values(${a.tenantId},${late},${today},0,${a.s.manager.employeeId},'2020-01-01')`;
+      const [{ ok }] =
+        await tx`select created_at = now() as ok from food_cost_purchases where id=${late}`;
+      assert.equal(ok, true);
+    });
+    await rejects(
+      run(
+        a.s.manager,
+        (tx) => tx`update stock_items set unit='g' where id=${a.stock.carne}`,
+      ),
+      /unit_locked|permission denied/,
+    );
+    await rejects(
+      asAdmin(
+        a.tenantId,
+        (tx: any) =>
+          tx`update stock_items set unit='g' where id=${a.stock.queso}`,
+      ),
+      /unit_locked/,
+    );
+  });
+
+  await test("dates: impossible or out-of-range dates are refused", async () => {
+    const at = (purchasedOn: string) =>
+      run(a.s.manager, (tx) =>
+        recordPurchase(tx, a.s.manager, {
+          operationId: randomUUID(),
+          purchasedOn,
+          supplier: null,
+          note: null,
+          lines: [{ stockId: a.stock.carne, quantity: "1", subtotal: 1 }],
+        }),
+      );
+    await rejects(
+      at("3026-12-01"),
+      /food_cost_date_invalid|invalid_date|Invalid|too_big/,
+    );
+    await rejects(at("2019-12-31"), "food_cost_date_invalid");
+    await rejects(at("2026-02-30"), /invalid_date|Invalid/);
+  });
+
+  await test("units sold before the recipe existed are not costed and flag the item", async () => {
+    const c = await makeTenant("C");
+    await sell(c, [{ productId: c.products.plain, quantity: 2 }]);
+    await asAdmin(
+      c.tenantId,
+      (tx: any) =>
+        tx`update catalog set data = jsonb_set(data, '{recipe}', ${tx.json([{ stockId: c.stock.tortilla, quantity: "1" }])})
+        where id=${c.products.plain}`,
+    );
+    await sell(c, [{ productId: c.products.plain, quantity: 3 }]);
+    await purchase(c, [
+      { stockId: c.stock.tortilla, quantity: "10", subtotal: 3000 },
+    ]);
+    const item = (await report(c)).items.find(
+      (i) => i.productId === c.products.plain,
+    )!;
+    assert.equal(item.posUnits, 5);
+    assert.equal(item.unrecipedUnits, 2);
+    assert.equal(item.noRecipe, false);
+    assert.equal(
+      item.realCost,
+      1000,
+      "3000 over the 3 units that carried the recipe",
+    );
+  });
+
   await test("no stock movement is written by purchases", async () => {
     const [{ n }] = await asAdmin(
       a.tenantId,

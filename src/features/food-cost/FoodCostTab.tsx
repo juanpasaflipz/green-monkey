@@ -36,14 +36,33 @@ const SOURCE_KEYS: Record<FoodCostSource, Key> = {
   other: "foodCostSourceOther",
 };
 
-/** "123.45" pesos → 12345 centavos; null when not a non-negative amount. */
+/**
+ * A typed decimal as "123.45": accepts a decimal comma ("25,50", "0,12") and thousands commas
+ * ("1,234.50", "1,234"); null for anything else.
+ */
+export function normalizeDecimal(text: string): string | null {
+  const t = text.trim().replace(/\s/g, "");
+  if (/^\d+$/.test(t) || /^\d+\.\d+$/.test(t)) return t;
+  if (/^\d+,\d{1,2}$/.test(t)) return t.replace(",", ".");
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return t.replace(/,/g, "");
+  if (/^\d+,\d+$/.test(t)) return t.replace(",", ".");
+  return null;
+}
+
+/** "123.45" or "123,45" pesos → 12345 centavos; null when not a non-negative amount. */
 export function toCentavos(text: string): number | null {
-  const t = text.trim().replace(/,/g, "");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
+  const t = normalizeDecimal(text);
+  if (t === null || !/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
   const [whole, frac = ""] = t.split(".");
   return Number(whole) * 100 + Number((frac + "00").slice(0, 2));
 }
-const isQuantity = (text: string) => /^\d{1,9}(\.\d{1,6})?$/.test(text.trim());
+/** A typed quantity as the server's quantity text ("0,12" → "0.12"); null when invalid. */
+export function toQuantity(text: string): string | null {
+  const t = normalizeDecimal(text);
+  return t !== null && /^\d{1,9}(\.\d{1,6})?$/.test(t) && Number(t) > 0
+    ? t
+    : null;
+}
 
 /**
  * Finanzas › Costo por platillo (047, docs/FOOD_COST.md): cost per use of each ingredient
@@ -88,6 +107,10 @@ export function FoodCostTab({
   const itemStatus = (r: FoodCostItem) =>
     r.noRecipe ? (
       <Badge tone="warning">{t.foodCostStatusNoRecipe}</Badge>
+    ) : r.unrecipedUnits > 0 ? (
+      <Badge tone="warning">
+        {fill(t.foodCostStatusUnreciped, { count: r.unrecipedUnits })}
+      </Badge>
     ) : r.missing.length ? (
       <Badge tone="warning">
         {fill(t.foodCostStatusMissing, {
@@ -410,17 +433,13 @@ function PurchasesSection({
   const save = async () => {
     const parsed = lines.map((l) => ({
       stockId: l.stockId,
-      quantity: l.quantity.trim(),
+      quantity: toQuantity(l.quantity),
       subtotal: toCentavos(l.amount),
     }));
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       parsed.some(
-        (l) =>
-          !l.stockId ||
-          !isQuantity(l.quantity) ||
-          Number(l.quantity) <= 0 ||
-          l.subtotal === null,
+        (l) => !l.stockId || l.quantity === null || l.subtotal === null,
       )
     )
       return setError(t.foodCostInvalidForm);

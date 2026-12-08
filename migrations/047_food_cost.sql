@@ -12,10 +12,13 @@
 -- as an option per line.
 --
 -- Rows are INSERT-only; a mistake is voided (voided_at/voided_by/void_reason, the only UPDATE) and
--- re-entered, so the history of what was typed stays as evidence. Nothing grants DELETE.
+-- re-entered, so the history of what was typed stays as evidence. Nothing grants DELETE. Triggers
+-- (section 5) make a void one-way, keep a purchase's lines to the transaction that created it, and
+-- lock a stock item's unit once a purchase line uses it (as recipes and movements already do).
 --
 -- Expand-only: the previous revision never reads the new tables. No DML (no backfill), no role and
--- no grant: grants live in scripts/grants.sql ("-- 047 food-cost"). Money is integer centavos.
+-- no grant: grants live in scripts/grants.sql ("-- 047 food-cost"). No SECURITY DEFINER: the trigger
+-- functions run as the caller, under its RLS. Money is integer centavos.
 SET LOCAL lock_timeout = '5s';
 
 -- 1. Ingredient purchases (one supplier ticket or market purchase) --------------------------
@@ -90,3 +93,76 @@ ALTER TABLE food_cost_external_sales FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_scope ON food_cost_external_sales
   USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
+
+-- 5. Guards ---------------------------------------------------------------------------------
+-- A purchase's created_at is always its transaction's start (now()), whatever the INSERT says, so
+-- a line can be added only in the transaction that created its purchase: the receipt total and
+-- its lines can never drift apart later.
+CREATE FUNCTION food_cost_purchase_stamp() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  NEW.created_at := now();
+  NEW.voided_at := NULL;
+  NEW.voided_by := NULL;
+  NEW.void_reason := NULL;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION food_cost_purchase_stamp() FROM PUBLIC;
+CREATE TRIGGER food_cost_purchase_stamp BEFORE INSERT ON food_cost_purchases
+  FOR EACH ROW EXECUTE FUNCTION food_cost_purchase_stamp();
+
+CREATE FUNCTION food_cost_line_same_transaction() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.food_cost_purchases p
+                  WHERE p.tenant_id = NEW.tenant_id AND p.id = NEW.purchase_id AND p.created_at = now()) THEN
+    RAISE EXCEPTION 'food_cost_purchase_closed' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION food_cost_line_same_transaction() FROM PUBLIC;
+CREATE TRIGGER food_cost_line_same_transaction BEFORE INSERT ON food_cost_purchase_lines
+  FOR EACH ROW EXECUTE FUNCTION food_cost_line_same_transaction();
+
+-- A void is one-way: the only UPDATE sets the three void columns once, from empty to filled.
+CREATE FUNCTION food_cost_void_once() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF OLD.voided_at IS NOT NULL OR NEW.voided_at IS NULL THEN
+    RAISE EXCEPTION 'food_cost_void_final' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION food_cost_void_once() FROM PUBLIC;
+CREATE TRIGGER food_cost_void_once BEFORE UPDATE ON food_cost_purchases
+  FOR EACH ROW EXECUTE FUNCTION food_cost_void_once();
+CREATE TRIGGER food_cost_void_once BEFORE UPDATE ON food_cost_external_sales
+  FOR EACH ROW EXECUTE FUNCTION food_cost_void_once();
+
+CREATE FUNCTION food_cost_external_stamp() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  NEW.created_at := now();
+  NEW.voided_at := NULL;
+  NEW.voided_by := NULL;
+  NEW.void_reason := NULL;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION food_cost_external_stamp() FROM PUBLIC;
+CREATE TRIGGER food_cost_external_stamp BEFORE INSERT ON food_cost_external_sales
+  FOR EACH ROW EXECUTE FUNCTION food_cost_external_stamp();
+
+-- A stock item's unit is what its purchase quantities mean: once a line uses it, the unit stays.
+CREATE FUNCTION food_cost_unit_locked() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW.unit IS DISTINCT FROM OLD.unit AND EXISTS (
+       SELECT 1 FROM public.food_cost_purchase_lines l
+        WHERE l.tenant_id = OLD.tenant_id AND l.stock_id = OLD.id) THEN
+    RAISE EXCEPTION 'unit_locked' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION food_cost_unit_locked() FROM PUBLIC;
+CREATE TRIGGER food_cost_unit_locked BEFORE UPDATE OF unit ON stock_items
+  FOR EACH ROW EXECUTE FUNCTION food_cost_unit_locked();
