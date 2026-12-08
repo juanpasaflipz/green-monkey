@@ -45,6 +45,16 @@ export const EXPORT_TABLE_DENYLIST: ReadonlySet<string> = new Set([
 export const EXPORT_TABLE_LABELS: Readonly<
   Record<string, readonly [string, string]>
 > = {
+  // Costo por platillo (047).
+  food_cost_purchases: ["Compras de ingredientes", "Ingredient purchases"],
+  food_cost_purchase_lines: [
+    "Líneas de compras de ingredientes",
+    "Ingredient purchase lines",
+  ],
+  food_cost_external_sales: [
+    "Ventas de plataformas capturadas",
+    "Entered platform sales",
+  ],
   loyalty_engagement_settings: [
     "Opciones del club",
     "Club engagement settings",

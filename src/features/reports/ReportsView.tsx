@@ -24,6 +24,7 @@ import { LoyaltyReport } from "../loyalty/LoyaltyReport";
 import { KioskReport } from "../public/KioskReport";
 import { SalesHistory } from "../history/SalesHistory";
 import { DeliveryHistory } from "../history/DeliveryHistory";
+import { FoodCostTab } from "../food-cost/FoodCostTab";
 import "./reports.css";
 
 export const REPORT_TABS = [
@@ -43,6 +44,8 @@ export const REPORT_TABS = [
   "history",
   // Histórico de plataformas (041): delivery-platform report history, never Green Monkey sales; last.
   "delivery",
+  // Costo por platillo (047): purchases, platform counts and the real cost per item.
+  "food-cost",
 ] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
 const TAB_KEYS: Record<ReportTab, Key> = {
@@ -58,6 +61,7 @@ const TAB_KEYS: Record<ReportTab, Key> = {
   kiosk: "kioskReportTitle",
   history: "historyTitle",
   delivery: "deliveryTitle",
+  "food-cost": "foodCostTitle",
 };
 /** Row lists read at most 31 days; summaries, breakdowns and cortes 92 (D9). */
 const LIST_TABS: readonly ReportTab[] = ["payments", "exceptions", "audit"];
@@ -232,6 +236,8 @@ export function ReportsView({
             <SalesHistory session={session} locale={locale} online={online} />
           ) : tab === "delivery" ? (
             <DeliveryHistory session={session} locale={locale} online={online} />
+          ) : tab === "food-cost" ? (
+            <FoodCostTab {...props} />
           ) : (
             <AuditTab {...props} />
           )}

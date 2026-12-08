@@ -322,7 +322,8 @@ export const AUDIT_GROUPS = {
   fiscal: ["fiscal.", "cfdi."],
   // Histórico POS Lite (040) and Histórico de plataformas (041): their imports are report
   // history, so they sit with the reports.
-  reports: ["reports.", "sales_history.", "delivery_history."],
+  // Costo por platillo (047): purchases and platform counts feed a report.
+  reports: ["reports.", "sales_history.", "delivery_history.", "food_cost."],
   // loyalty (038, R27): settings, members (ARCO included), links, rewards and the import.
   loyalty: ["loyalty."],
   // kiosk (039, R27): settings, stations, tablets, charges; menu.media.* is in "menu".
