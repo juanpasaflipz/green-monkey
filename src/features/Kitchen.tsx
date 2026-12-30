@@ -1,3 +1,4 @@
+import { PrepBoard } from "./PrepBoard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
@@ -499,6 +500,21 @@ export function Kitchen({
           {t("serviceKdsTruncated")}
         </p>
       )}
+      {station !== "bar" &&
+        new URLSearchParams(window.location.search).get("prep") === "1" && (
+          <PrepBoard
+            key={session.tenantId}
+            tenant={session.tenantId}
+            es={locale === "es"}
+            now={now + offset.current}
+            rounds={rounds.filter(
+              (r) =>
+                r.station === "kitchen" &&
+                r.businessDate === feed?.currentBusinessDate,
+            )}
+            blocked={!feed || staleFeed || !!feed.truncated}
+          />
+        )}
       {typeof beforeTickets === "function"
         ? beforeTickets(station)
         : beforeTickets}

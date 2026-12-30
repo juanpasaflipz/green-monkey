@@ -1,0 +1,54 @@
+.gm-prep {
+  padding: 12px;
+  margin: 8px 0;
+  background: #f3f7f3;
+  color: #173b31;
+  border-radius: 12px;
+}
+.gm-prep summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 6px;
+}
+.gm-prep form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gm-prep input {
+  width: 5em;
+}
+.gm-prep :is(input, select, button) {
+  padding: 8px;
+  border-radius: 7px;
+  min-height: 44px;
+  color: #153c32;
+  background: white;
+  border: 1px solid #829f90;
+}
+.gm-prep button {
+  cursor: pointer;
+  margin: 4px;
+  background: #125941;
+  color: white;
+}
+.gm-prep button:disabled {
+  opacity: 0.5;
+}
+.prep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 8px;
+}
+.prep-grid article {
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+}
+.gm-prep [role="alert"],
+.prep-warning {
+  background: #ffe7dc;
+  color: #932900;
+  padding: 6px;
+}
