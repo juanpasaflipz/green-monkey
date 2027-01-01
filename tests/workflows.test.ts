@@ -833,12 +833,11 @@ describe("migrations, grants and retention run in GitHub Actions as gm_migrator 
       "CLIP_API_URL",
     ])
       expect(names(code).has(name), name).toBe(false);
-    // PAYMENTS_PROVIDERS (P2V-GATE-1, LD-85): the worker's only; staging serves both providers
-    // for the device rehearsal, production leaves it undeclared (integrated charging off until
-    // the rehearsal passes; switching it on is a reviewed change here).
+    // The worker alone serves Point in production. Keep Clip in staging and
+    // leave the separate kiosk switch off pending the tablet field test.
     expect(code.match(/PAYMENTS_PROVIDERS/g)).toHaveLength(1);
-    expect(worker).toMatch(
-      /\.\.\.\(production \? \{\} : \{ PAYMENTS_PROVIDERS: "mercadopago,clip" \}\)/,
+    expect(worker).toContain(
+      'PAYMENTS_PROVIDERS: production ? "mercadopago" : "mercadopago,clip"',
     );
     expect(names(web).has("PAYMENTS_PROVIDERS")).toBe(false);
     // Kiosk switches (039; KIOSK-OPS-1, LD-95): the web's only. Unset means on, so production
