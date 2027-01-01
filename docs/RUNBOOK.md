@@ -680,18 +680,22 @@ test merchant), charges are real and low-value:
       `fee_details` on the first read after approval and again a minute later.
 5. Evidence (timings, screenshots, attempt events with ids only) stays local under the LD-67
    evidence-directory pattern; nothing with a token, a key or a card beyond the last 4.
-6. Afterwards: disconnect both accounts in Configuración (the worker wipes the credentials)
-   and archive the rehearsal terminals.
-7. Switching production on (only after this rehearsal passes, LD-84/LD-85): one reviewed
-   change to `.railway/railway.ts` that declares `PAYMENTS_PROVIDERS: "mercadopago,clip"` for
-   production too (replace the line `...(production ? {} : { PAYMENTS_PROVIDERS: … })` with the
-   plain declaration, and update the PAYMENTS_PROVIDERS assertion in `tests/workflows.test.ts`
-   in the same pull request), merged to main; then the production deploy (dispatch, outside
-   service hours) applies it: `railway config plan` shows one added variable on `worker`, no
-   deletion. Confirm the production worker has `CREDENTIAL_ENCRYPTION_KEY` first. Never set the
-   variable by hand in production: an undeclared value is planned as a deletion and stops CD.
-   Switching it off again is the reverse change (see "Payments: provider outage" step 5 for
-   charges still live).
+6. Complete the device checks for each provider separately. Reconcile each real charge and
+   verify its refund before disconnecting the rehearsal account and archiving its terminals.
+   Keep staging available for the tablet rehearsal with a separate test configuration.
+7. Point-first rollout (owner decision, 2027-01-01). Defer Clip. After review and staging,
+   check the deployed revision for unmerged changes, including kiosk branding and pairing.
+   Stop if the deployment would replace those features. Confirm the production worker has
+   `CREDENTIAL_ENCRYPTION_KEY`. The Railway plan should add only `PAYMENTS_PROVIDERS=mercadopago`
+   on the worker, with no deletions. Deploy outside service hours. Verify Point is available
+   and Clip remains disabled. Connect the merchant through the owner screen, verify signed
+   order notifications for the production integration, and match the serial before assignment.
+   Preserve the legacy POS application and its notification endpoint. Avoid simultaneous
+   charges on the same physical reader.
+8. Keep `KIOSK_SELF_CHECKOUT_ENABLED=false` in production. The Samsung field check and a
+   separate reviewed activation are required before card checkout. Log the result of a
+   staged checkout, receipt, kitchen order, refund and drawer reconciliation. To roll back,
+   reconcile pending attempts first and follow "Payments: provider outage" step 5.
 
 ## Signing keys
 
